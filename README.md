@@ -957,7 +957,7 @@ A template's `fields` are what every row has. Some templates also list `optional
 
 `runTemplate()` asks the API to wait first, so a quick run often finishes in that one call; longer ones are polled for you. A `partial` run (some pages failed) still returns its rows, with the failed pages in `failures`. A failed run throws `SpidraJobError`.
 
-Templates that read pages you're signed in to (your own LinkedIn or Facebook account, for example) take `cookies` next to `inputs`, the same `name=value; name2=value2` string scrapes take. They go only to the pages the run reads and are never stored.
+Templates that read pages you're signed in to take `cookies` next to `inputs`, the same `name=value; name2=value2` string scrapes take. They go only to the pages the run reads and are never stored. Some sites' scrapers never send them: LinkedIn and Facebook always read logged out.
 
 To manage the run yourself, use `startTemplateRun()` and `getTemplateRun(runId, { rows: false })` while it runs. `listTemplateRuns()` lists past runs, and `lookupAirports({ q: "lagos" })` finds the codes the Google Flights templates take.
 
