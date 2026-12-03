@@ -32,6 +32,12 @@ describe("templates", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
+  it("runTemplate sends cookies when given, at the top level next to inputs", async () => {
+    const fetchMock = sequenceFetch(jsonResponse(200, run("completed", { rowCount: 0, rows: [] })));
+    await makeClient(fetchMock).runTemplate("linkedin-profile", { inputs: { url: "x" }, cookies: "li_at=abc" }, POLL);
+    expect(call(fetchMock, 0).body).toEqual({ inputs: { url: "x" }, cookies: "li_at=abc", wait: true });
+  });
+
   it("runTemplate polls without rows, then fetches the rows once", async () => {
     const fetchMock = sequenceFetch(
       jsonResponse(202, run("running")),

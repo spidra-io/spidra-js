@@ -160,6 +160,11 @@ export interface TemplateRun<Row = Record<string, unknown>> {
 export interface RunTemplateParams {
   /** The template's inputs by key. See `getTemplate(slug).inputs`. */
   inputs: Record<string, unknown>;
+  /**
+   * Your own session cookies (`name=value; name2=value2`), for templates that read pages you're signed in to. Sent
+   * only to the pages the run scrapes, never stored. Only templates that scrape pages use them.
+   */
+  cookies?: string;
 }
 
 export interface ListTemplateRunsParams {

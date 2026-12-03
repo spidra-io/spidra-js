@@ -32,6 +32,41 @@ describe("scrape", () => {
     expect(fetchMock).toHaveBeenCalledTimes(3);
   });
 
+  it("asks the API to wait and returns a scrape that finished inside the window without polling", async () => {
+    const fetchMock = sequenceFetch(
+      jsonResponse(200, {
+        status: "completed",
+        jobId: "j1",
+        result: { content: "# Hi", data: [], screenshots: [], ai_extraction_failed: false },
+        error: null,
+        creditsUsed: 1,
+      })
+    );
+    const result = await makeClient(fetchMock).scrape({ urls: [{ url: "https://x.com" }] }, POLL);
+    expect(result.content).toBe("# Hi");
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).wait).toBe(true);
+  });
+
+  it("skips the wait when the timeout is shorter than the API's wait window", async () => {
+    const fetchMock = sequenceFetch(
+      jsonResponse(202, { status: "queued", jobId: "j5" }),
+      jsonResponse(200, { status: "completed", result: { content: "x", data: [] }, error: null })
+    );
+    await makeClient(fetchMock).scrape({ urls: [{ url: "https://x.com" }] }, { ...POLL, timeout: 10_000 });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(init.body as string).wait).toBeUndefined();
+  });
+
+  it("throws SpidraJobError when the waited scrape failed inside the window", async () => {
+    const fetchMock = sequenceFetch(jsonResponse(200, { status: "failed", jobId: "j2", result: null, error: "blocked", creditsUsed: 0 }));
+    const err = await catchError(makeClient(fetchMock).scrape({ urls: [{ url: "https://x.com" }] }, POLL));
+    expect(err).toBeInstanceOf(SpidraJobError);
+    expect(err.jobId).toBe("j2");
+    expect(err.message).toBe("blocked");
+  });
+
   it("throws SpidraJobError with the jobId when the job fails", async () => {
     const fetchMock = sequenceFetch(
       jsonResponse(202, { status: "queued", jobId: "j9" }),

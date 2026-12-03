@@ -1,4 +1,5 @@
 import type { SpidraConfig } from "../types/client.js";
+import { VERSION } from "../version.js";
 import {
   SpidraError,
   SpidraAuthenticationError,
@@ -27,6 +28,12 @@ const RETRYABLE_STATUSES: Record<HttpMethod, readonly number[]> = {
 };
 
 const MAX_RETRY_DELAY_MS = 30_000;
+
+/**
+ * Tells the API which client sent a request, so the dashboard can show a job came from the Node SDK. Reporting only.
+ * A custom `fetch` can replace it (the MCP server sends its own).
+ */
+const CLIENT_HEADER = { "X-Spidra-Client": `spidra-node/${VERSION}` };
 
 interface ApiErrorBody {
   message?: string;
@@ -77,7 +84,7 @@ export class HttpClient {
   async getBlob(path: string): Promise<Blob> {
     const res = await this.fetch(`${this.baseUrl}${path}`, {
       method: "GET",
-      headers: { Authorization: `Bearer ${this.apiKey}` },
+      headers: { Authorization: `Bearer ${this.apiKey}`, ...CLIENT_HEADER },
     });
 
     if (!res.ok) {
@@ -98,6 +105,7 @@ export class HttpClient {
           method,
           headers: {
             Authorization: `Bearer ${this.apiKey}`,
+            ...CLIENT_HEADER,
             // FormData sets its own multipart Content-Type with the boundary.
             ...(body !== undefined && !isFormData(body) && { "Content-Type": "application/json" }),
           },

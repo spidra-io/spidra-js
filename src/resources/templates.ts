@@ -48,6 +48,7 @@ export class TemplatesResource {
   async start(slug: string, params: RunTemplateParams & { wait?: boolean }): Promise<TemplateRun> {
     const res = await this.http.post<{ run: TemplateRun }>(`/templates/${encodeURIComponent(slug)}/runs`, {
       inputs: params.inputs,
+      ...(params.cookies ? { cookies: params.cookies } : {}),
       ...(params.wait ? { wait: true } : {}),
     });
     return res.run;

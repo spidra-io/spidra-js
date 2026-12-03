@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HttpClient, parseRateLimitHeaders } from "../lib/http.js";
 import {
@@ -83,6 +84,14 @@ describe("HttpClient auth", () => {
     await client.get("/x");
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect((init.headers as Record<string, string>).Authorization).toBe("Bearer spd_test");
+  });
+
+  it("says it's the Node SDK, with the version from package.json", async () => {
+    const fetchMock = sequenceFetch(jsonResponse(200, { ok: true }));
+    await makeClient(fetchMock).get("/x");
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const pkg = JSON.parse(readFileSync(new URL("../../package.json", import.meta.url), "utf8")) as { version: string };
+    expect((init.headers as Record<string, string>)["X-Spidra-Client"]).toBe(`spidra-node/${pkg.version}`);
   });
 });
 

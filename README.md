@@ -251,7 +251,7 @@ const status = await spidra.getSearch(jobId);
 
 ## Scraping
 
-All scrape jobs run asynchronously. `scrape()` submits a job and polls until it finishes. If you need more control, use `startScrape()` and `getScrape()` directly.
+All scrape jobs run asynchronously. `scrape()` asks the API to wait, so a scrape that finishes within about 45 seconds comes back in that one call; a longer one is polled until it finishes. If you need more control, use `startScrape()` and `getScrape()` directly.
 
 Up to 3 URLs can be passed per request and they are processed in parallel.
 
@@ -957,6 +957,8 @@ A template's `fields` are what every row has. Some templates also list `optional
 
 `runTemplate()` asks the API to wait first, so a quick run often finishes in that one call; longer ones are polled for you. A `partial` run (some pages failed) still returns its rows, with the failed pages in `failures`. A failed run throws `SpidraJobError`.
 
+Templates that read pages you're signed in to (your own LinkedIn or Facebook account, for example) take `cookies` next to `inputs`, the same `name=value; name2=value2` string scrapes take. They go only to the pages the run reads and are never stored.
+
 To manage the run yourself, use `startTemplateRun()` and `getTemplateRun(runId, { rows: false })` while it runs. `listTemplateRuns()` lists past runs, and `lookupAirports({ q: "lagos" })` finds the codes the Google Flights templates take.
 
 ## Presets
@@ -1156,7 +1158,7 @@ try {
     // 401: Missing or invalid Authorization header
     console.error("Check your API key");
   } else if (err instanceof SpidraInsufficientCreditsError) {
-    // 403: Monthly credit limit reached
+    // 403: Out of credits (buy a credit pack or upgrade)
     console.error("Out of credits");
   } else if (err instanceof SpidraValidationError) {
     // 422: Bad request body, err.errors lists each problem
